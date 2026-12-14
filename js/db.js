@@ -40,14 +40,45 @@ class Database {
   }
 
   static async addRecord(record) {
-    const res = await this.request('records', 'POST', record);
+    // Explicitly mapping to ensure schema matches
+    const payload = {
+      date: record.date,
+      customerName: record.customerName,
+      productName: record.productName,
+      cardName: record.cardName,
+      purchasedFrom: record.purchasedFrom,
+      costPrice: record.costPrice,
+      sellPrice: record.sellPrice,
+      cashbackPercent: record.cashbackPercent,
+      cashbackAmount: record.cashbackAmount,
+      profitType: record.profitType,
+      profit: record.profit,
+      amountReceived: record.amountReceived,
+      amountPending: record.amountPending
+    };
+    const res = await this.request('records', 'POST', payload);
     return res ? res[0] : null;
   }
 
   static async updateRecord(record) {
     const id = record.id;
-    delete record.id;
-    const res = await this.request(`records?id=eq.${id}`, 'PATCH', record);
+    // Map camelCase properties to snake_case for Supabase if needed, or send matching columns
+    const payload = {
+      date: record.date,
+      customerName: record.customerName,
+      productName: record.productName,
+      cardName: record.cardName,
+      purchasedFrom: record.purchasedFrom,
+      costPrice: record.costPrice,
+      sellPrice: record.sellPrice,
+      cashbackPercent: record.cashbackPercent,
+      cashbackAmount: record.cashbackAmount,
+      profitType: record.profitType,
+      profit: record.profit,
+      amountReceived: record.amountReceived,
+      amountPending: record.amountPending
+    };
+    const res = await this.request(`records?id=eq.${id}`, 'PATCH', payload);
     return res ? res[0] : null;
   }
 
