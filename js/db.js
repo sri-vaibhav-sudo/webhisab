@@ -1,7 +1,7 @@
 // Supabase configuration and database wrapper
 // Replace these with your actual Supabase project URL and anon key
 const SUPABASE_URL = 'https://xrohzknpyshslhwsjnfw.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_C1pu4xg2OhSo9l_ItMFrew_2l1gS4Q8';
+const SUPABASE_ANON_KEY = 'sb_publishable_C1pu4xg2OhSo9l_ItdMFrew';
 
 class Database {
   static async request(endpoint, method = 'GET', body = null) {
@@ -36,25 +36,42 @@ class Database {
   }
 
   static async getAllRecords() {
-    return await this.request('records?select=*&order=id.asc');
+    const data = await this.request('records?select=*&order=id.asc');
+    if (!data) return [];
+    // Map snake_case from Supabase to camelCase for frontend
+    return data.map(r => ({
+      id: r.id,
+      date: r.date,
+      customerName: r.customer_name,
+      productName: r.product_name,
+      cardName: r.card_name,
+      purchasedFrom: r.purchased_from,
+      costPrice: r.cost_price,
+      sellPrice: r.sell_price,
+      cashbackPercent: r.cashback_percent,
+      cashbackAmount: r.cashback_amount,
+      profitType: r.profit_type,
+      profit: r.profit,
+      amountReceived: r.amount_received,
+      amountPending: r.amount_pending
+    }));
   }
 
   static async addRecord(record) {
-    // Explicitly mapping to ensure schema matches
     const payload = {
       date: record.date,
-      customerName: record.customerName,
-      productName: record.productName,
-      card_Name: record.cardName,
-      purchasedFrom: record.purchasedFrom,
-      costPrice: record.costPrice,
-      sellPrice: record.sellPrice,
-      cashbackPercent: record.cashbackPercent,
-      cashbackAmount: record.cashbackAmount,
-      profitType: record.profitType,
+      customer_name: record.customerName,
+      product_name: record.productName,
+      card_name: record.cardName,
+      purchased_from: record.purchasedFrom,
+      cost_price: record.costPrice,
+      sell_price: record.sellPrice,
+      cashback_percent: record.cashbackPercent,
+      cashback_amount: record.cashbackAmount,
+      profit_type: record.profitType,
       profit: record.profit,
-      amountReceived: record.amountReceived,
-      amountPending: record.amountPending
+      amount_received: record.amountReceived,
+      amount_pending: record.amountPending
     };
     const res = await this.request('records', 'POST', payload);
     return res ? res[0] : null;
@@ -62,21 +79,20 @@ class Database {
 
   static async updateRecord(record) {
     const id = record.id;
-    // Map camelCase properties to snake_case for Supabase if needed, or send matching columns
     const payload = {
       date: record.date,
-      customerName: record.customerName,
-      productName: record.productName,
-      cardName: record.cardName,
-      purchasedFrom: record.purchasedFrom,
-      costPrice: record.costPrice,
-      sellPrice: record.sellPrice,
-      cashbackPercent: record.cashbackPercent,
-      cashbackAmount: record.cashbackAmount,
-      profitType: record.profitType,
+      customer_name: record.customerName,
+      product_name: record.productName,
+      card_name: record.cardName,
+      purchased_from: record.purchasedFrom,
+      cost_price: record.costPrice,
+      sell_price: record.sellPrice,
+      cashback_percent: record.cashbackPercent,
+      cashback_amount: record.cashbackAmount,
+      profit_type: record.profitType,
       profit: record.profit,
-      amountReceived: record.amountReceived,
-      amountPending: record.amountPending
+      amount_received: record.amountReceived,
+      amount_pending: record.amountPending
     };
     const res = await this.request(`records?id=eq.${id}`, 'PATCH', payload);
     return res ? res[0] : null;
