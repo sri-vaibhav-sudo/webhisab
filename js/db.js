@@ -45,7 +45,7 @@ class Database {
       date: record.date,
       customerName: record.customerName,
       productName: record.productName,
-      cardName: record.cardName,
+      card_Name: record.cardName,
       purchasedFrom: record.purchasedFrom,
       costPrice: record.costPrice,
       sellPrice: record.sellPrice,
