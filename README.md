@@ -1,2 +1,1 @@
-# webhisab
-webhisab
+run index.html
