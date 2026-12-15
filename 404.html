@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Redirecting...</title>
+  <style>
+    body { font-family: system-ui; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #1a1a2e; color: #fff; }
+    .loader { width: 40px; height: 40px; border: 3px solid #333; border-top: 3px solid #ff8c00; border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="loader"></div>
+  <script>
+    // GitHub Pages SPA fallback - redirect to root with path preserved
+    const path = window.location.pathname;
+    const query = window.location.search;
+    const hash = window.location.hash;
+
+    // Store the original path in sessionStorage to redirect after load
+    sessionStorage.setItem('github-pages-redirect', path + query + hash);
+
+    // Redirect to root
+    window.location.href = '/' + hash;
+  </script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 // Supabase configuration and database wrapper
 // Replace these with your actual Supabase project URL and anon key
 const SUPABASE_URL = 'https://xrohzknpyshslhwsjnfw.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_XFd1rVf5VKWzSwgJGycGqw_iGfiQH5O';
+const SUPABASE_ANON_KEY = 'sb_publishable_C1pu4xg2OhSo9l_ItdMFrew';
 
 class Database {
   static async request(endpoint, method = 'GET', body = null) {
@@ -130,6 +130,29 @@ function populateCardDropdowns() {
       select.appendChild(opt);
     });
     select.value = currentVal;
+    updateFloatingLabel(select);
+  });
+}
+
+// Floating label helper for select elements
+function updateFloatingLabel(select) {
+  const wrapper = select.closest('.floating-label');
+  if (wrapper) {
+    if (select.value && select.value !== '') {
+      wrapper.classList.add('has-value');
+    } else {
+      wrapper.classList.remove('has-value');
+    }
+  }
+}
+
+// Initialize floating labels for all select elements
+function initFloatingLabels() {
+  document.querySelectorAll('.floating-label select').forEach(select => {
+    // Initial check
+    updateFloatingLabel(select);
+    // Listen for changes
+    select.addEventListener('change', () => updateFloatingLabel(select));
   });
 }
 

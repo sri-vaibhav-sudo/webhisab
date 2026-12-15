@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Sale Tracker - Analytics</title>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Navigation Tabs -->
+    <div class="nav-tabs">
+      <a href="/login/" class="nav-tab">📝 Add Entry</a>
+      <a href="/records/" class="nav-tab">📋 View Records</a>
+      <a href="/analytics/" class="nav-tab active">📊 Analytics</a>
+    </div>
+
+    <!-- Tab: Analytics -->
+    <div class="card">
+      <h1 style="margin-bottom: 25px;">📊 Analytics Dashboard</h1>
+
+      <div id="analyticsEmpty" style="text-align: center; padding: 60px 20px; display: none;">
+        <div style="font-size: 4rem; margin-bottom: 20px;">📈</div>
+        <h2 style="color: var(--text-secondary); margin-bottom: 10px;">No Data Available</h2>
+        <p style="color: var(--text-muted);">Add some records to see analytics</p>
+      </div>
+
+      <div id="analyticsContent">
+        <!-- Summary Cards -->
+        <div class="analytics-grid">
+          <div class="analytics-card">
+            <div class="analytics-icon" style="background: linear-gradient(135deg, var(--profit-positive), #4ade80);">💰</div>
+            <div class="analytics-info">
+              <div class="analytics-value" id="totalProfit">₹ 0.00</div>
+              <div class="analytics-label">Total Profit / Loss</div>
+            </div>
+          </div>
+          <div class="analytics-card">
+            <div class="analytics-icon" style="background: linear-gradient(135deg, var(--accent), var(--accent-light));">💸</div>
+            <div class="analytics-info">
+              <div class="analytics-value" id="totalSpend">₹ 0.00</div>
+              <div class="analytics-label">Total Spend (Cost)</div>
+            </div>
+          </div>
+          <div class="analytics-card">
+            <div class="analytics-icon" style="background: linear-gradient(135deg, #3b82f6, #60a5fa);">📈</div>
+            <div class="analytics-info">
+              <div class="analytics-value" id="totalEarned">₹ 0.00</div>
+              <div class="analytics-label">Total Earned (Sell)</div>
+            </div>
+          </div>
+          <div class="analytics-card">
+            <div class="analytics-icon" style="background: linear-gradient(135deg, #a855f7, #c084fc);">🎁</div>
+            <div class="analytics-info">
+              <div class="analytics-value" id="totalCashback">₹ 0.00</div>
+              <div class="analytics-label">Total Cashback</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>📈 Profit / Loss Trend</h3>
+            <div class="chart-wrapper">
+              <canvas id="profitLossChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>🍩 Profit Type Breakdown</h3>
+            <div class="chart-wrapper">
+              <canvas id="profitTypeChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>📊 Monthly Summary (Spend vs Earned)</h3>
+            <div class="chart-wrapper">
+              <canvas id="monthlyChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>💳 Top 3 Most Used Cards</h3>
+            <div class="chart-wrapper">
+              <canvas id="topCardsChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Customer Pending List -->
+        <div class="chart-card" style="margin-top: 30px;">
+          <h3>⏳ Customer Pending Amounts</h3>
+          <div class="table-wrapper" style="margin-top: 15px; max-height: 300px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Customer Name</th>
+                  <th>Total Pending Amount (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="customerPendingTable">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/db.js"></script>
+  <script>
+    // SPA redirect handler for GitHub Pages 404 fallback
+    (function() {
+      const redirect = sessionStorage.getItem('github-pages-redirect');
+      if (redirect) {
+        sessionStorage.removeItem('github-pages-redirect');
+        window.history.replaceState({}, '', redirect);
+      }
+    })();
+  </script>
+  <script>
+    let charts = {};
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Check authentication
+      const user = await Auth.getCurrentUser();
+      if (!user) {
+        window.location.href = '/';
+        return;
+      }
+
+      try {
+        const records = await Database.getAllRecords();
+        renderAnalytics(records);
+      } catch (err) {
+        console.error(err);
+      }
+    });
+
+    function renderAnalytics(records) {
+      const emptyDiv = document.getElementById('analyticsEmpty');
+      const contentDiv = document.getElementById('analyticsContent');
+
+      if (!records || records.length === 0) {
+        emptyDiv.style.display = 'block';
+        contentDiv.style.display = 'none';
+        return;
+      }
+
+      emptyDiv.style.display = 'none';
+      contentDiv.style.display = 'block';
+
+      // Summary stats
+      const totalProfit = records.reduce((sum, r) => sum + r.profit, 0);
+      const totalSpend = records.reduce((sum, r) => sum + r.costPrice, 0);
+      const totalEarned = records.reduce((sum, r) => sum + r.sellPrice, 0);
+      const totalCashback = records.reduce((sum, r) => sum + r.cashbackAmount, 0);
+
+      document.getElementById('totalProfit').textContent = '₹ ' + totalProfit.toFixed(2);
+      document.getElementById('totalProfit').style.color = totalProfit >= 0 ? '#69db7c' : '#ff6b6b';
+      document.getElementById('totalSpend').textContent = '₹ ' + totalSpend.toFixed(2);
+      document.getElementById('totalEarned').textContent = '₹ ' + totalEarned.toFixed(2);
+      document.getElementById('totalCashback').textContent = '₹ ' + totalCashback.toFixed(2);
+
+      renderProfitLossChart(records);
+      renderProfitTypeChart(records);
+      renderMonthlyChart(records);
+      renderTopCardsChart(records);
+      renderCustomerPendingTable(records);
+    }
+
+    function destroyChart(id) {
+      if (charts[id]) {
+        charts[id].destroy();
+        delete charts[id];
+      }
+    }
+
+    function renderProfitLossChart(records) {
+      destroyChart('profitLoss');
+      const sorted = [...records].sort((a, b) => new Date(a.date) - new Date(b.date));
+      const labels = sorted.map(r => r.date);
+      const data = sorted.map(r => r.profit);
+
+      const ctx = document.getElementById('profitLossChart').getContext('2d');
+      charts.profitLoss = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Profit / Loss (₹)',
+            data: data,
+            borderColor: '#ff8c00',
+            backgroundColor: 'rgba(255, 140, 0, 0.1)',
+            fill: true,
+            tension: 0.3,
+            borderWidth: 3,
+            pointBackgroundColor: '#ff8c00'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#b3b3b3' } },
+            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#b3b3b3' } }
+          }
+        }
+      });
+    }
+
+    function renderProfitTypeChart(records) {
+      destroyChart('profitType');
+      const counts = { Comission: 0, Cashback: 0, Both: 0 };
+      records.forEach(r => {
+        if (counts[r.profitType] !== undefined) {
+          counts[r.profitType] += r.profit;
+        }
+      });
+
+      const ctx = document.getElementById('profitTypeChart').getContext('2d');
+      charts.profitType = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Comission', 'Cashback', 'Both'],
+          datasets: [{
+            data: [counts.Comission, counts.Cashback, counts.Both],
+            backgroundColor: ['#ff8c00', '#69db7c', '#3b82f6'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#f5f5f5', font: { size: 12 } } }
+          }
+        }
+      });
+    }
+
+    function renderMonthlyChart(records) {
+      destroyChart('monthly');
+      const monthlyData = {};
+      records.forEach(r => {
+        if (!r.date) return;
+        const monthKey = r.date.substring(0, 7); // YYYY-MM
+        if (!monthlyData[monthKey]) {
+          monthlyData[monthKey] = { spend: 0, earned: 0 };
+        }
+        monthlyData[monthKey].spend += r.costPrice;
+        monthlyData[monthKey].earned += r.sellPrice;
+      });
+
+      const sortedMonths = Object.keys(monthlyData).sort();
+      const spendData = sortedMonths.map(m => monthlyData[m].spend);
+      const earnedData = sortedMonths.map(m => monthlyData[m].earned);
+
+      const ctx = document.getElementById('monthlyChart').getContext('2d');
+      charts.monthly = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: sortedMonths,
+          datasets: [
+            { label: 'Spend (₹)', data: spendData, backgroundColor: '#ff8c00', borderRadius: 6 },
+            { label: 'Earned (₹)', data: earnedData, backgroundColor: '#69db7c', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#f5f5f5' } } },
+          scales: {
+            x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#b3b3b3' } },
+            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#b3b3b3' } }
+          }
+        }
+      });
+    }
+
+    function renderTopCardsChart(records) {
+      destroyChart('topCards');
+      const cardCounts = {};
+      records.forEach(r => {
+        if (!r.cardName) return;
+        cardCounts[r.cardName] = (cardCounts[r.cardName] || 0) + 1;
+      });
+
+      const sortedCards = Object.entries(cardCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3);
+
+      const labels = sortedCards.map(item => item[0]);
+      const data = sortedCards.map(item => item[1]);
+
+      const ctx = document.getElementById('topCardsChart').getContext('2d');
+      charts.topCards = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Usage Count',
+            data: data,
+            backgroundColor: ['#ff8c00', '#3b82f6', '#a855f7'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#b3b3b3' } },
+            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#b3b3b3', precision: 0 } }
+          }
+        }
+      });
+    }
+
+    function renderCustomerPendingTable(records) {
+      const customerPending = {};
+      records.forEach(r => {
+        if (!r.customerName) return;
+        const pending = r.amountPending || 0;
+        customerPending[r.customerName] = (customerPending[r.customerName] || 0) + pending;
+      });
+
+      const tbody = document.getElementById('customerPendingTable');
+      tbody.innerHTML = '';
+
+      const entries = Object.entries(customerPending).sort((a, b) => b[1] - a[1]);
+
+      if (entries.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="2" style="text-align: center; color: var(--text-muted);">No pending customer amounts</td></tr>`;
+        return;
+      }
+
+      entries.forEach(([customer, pending]) => {
+        const row = document.createElement('tr');
+        const pendingClass = pending > 0 ? 'profit-negative' : 'profit-positive';
+        row.innerHTML = `
+          <td>${customer}</td>
+          <td class="${pendingClass}">₹ ${pending.toFixed(2)}</td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+  </script>
+</body>
+</html>

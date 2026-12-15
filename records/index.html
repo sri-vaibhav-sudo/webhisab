@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Sale Tracker - View Records</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Navigation Tabs -->
+    <div class="nav-tabs">
+      <a href="/login/" class="nav-tab">📝 Add Entry</a>
+      <a href="/records/" class="nav-tab active">📋 View Records</a>
+      <a href="/analytics/" class="nav-tab">📊 Analytics</a>
+    </div>
+
+    <!-- Tab: View Records -->
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px;">
+        <h1 style="margin: 0;">📋 Recorded Sales</h1>
+        <button class="btn btn-excel" onclick="exportRecords()">📥 Save to Excel</button>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="filter-bar">
+        <div class="filter-group">
+          <label>Search Customer / Product</label>
+          <input type="text" id="filterSearch" placeholder="Type to search..." oninput="filterRecords()">
+        </div>
+        <div class="filter-group">
+          <label>Purchased From</label>
+          <select id="filterPurchased" onchange="filterRecords()">
+            <option value="">All Platforms</option>
+            <option value="flipkart">Flipkart</option>
+            <option value="amazon">Amazon</option>
+            <option value="others">Others</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Card Name</label>
+          <select id="filterCard" onchange="filterRecords()">
+            <option value="">All Cards</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Profit Type</label>
+          <select id="filterProfitType" onchange="filterRecords()">
+            <option value="">All Types</option>
+            <option value="Comission">Comission</option>
+            <option value="Cashback">Cashback</option>
+            <option value="Both">Both</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>S.No</th>
+              <th>Date</th>
+              <th>Customer Name</th>
+              <th>Product Name</th>
+              <th>Card Name</th>
+              <th>Purchased From</th>
+              <th>Cost Price (₹)</th>
+              <th>Cashback %</th>
+              <th>Cashback Amt (₹)</th>
+              <th>Profit Type</th>
+              <th>Sell Price (₹)</th>
+              <th>Profit (₹)</th>
+              <th>Amount Received (₹)</th>
+              <th>Amount Pending (₹)</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="recordsTableBody">
+          </tbody>
+        </table>
+      </div>
+      <div class="count-info" id="countInfo" style="margin-top: 15px; color: var(--text-secondary); font-size: 0.9rem;">No records found</div>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div class="modal" id="editModal">
+    <div class="modal-content">
+      <h2>✏ Edit Record</h2>
+      <form id="editForm" onsubmit="handleEditSubmit(event)">
+        <input type="hidden" id="editId">
+        <div class="form-grid">
+          <div class="form-group floating-label">
+            <input type="date" id="editRecordDate" required>
+            <label for="editRecordDate">Date</label>
+          </div>
+          <div class="form-group floating-label">
+            <input type="text" id="editCustomerName" placeholder=" " required>
+            <label for="editCustomerName">Customer Name</label>
+          </div>
+          <div class="form-group floating-label">
+            <input type="text" id="editProductName" placeholder=" " required>
+            <label for="editProductName">Product Name</label>
+          </div>
+          <div class="form-group floating-label">
+            <select id="editCardName" required>
+              <option value="">-- Select Card --</option>
+            </select>
+            <label for="editCardName">Card Name</label>
+          </div>
+          <div class="form-group floating-label">
+            <select id="editPurchasedFrom" required>
+              <option value="flipkart">Flipkart</option>
+              <option value="amazon">Amazon</option>
+              <option value="others">Others</option>
+            </select>
+            <label for="editPurchasedFrom">Purchased From</label>
+          </div>
+          <div class="form-group floating-label">
+            <input type="number" id="editCostPrice" step="0.01" min="0" placeholder=" " required>
+            <label for="editCostPrice">Cost Price (₹)</label>
+          </div>
+          <div class="form-group floating-label">
+            <select id="editCashback">
+              <option value="0">NA (0%)</option>
+              <option value="1">1%</option>
+              <option value="3">3%</option>
+              <option value="5">5%</option>
+            </select>
+            <label for="editCashback">Cashback %</label>
+          </div>
+          <div class="form-group floating-label">
+            <select id="editProfitType" required>
+              <option value="Comission">Comission</option>
+              <option value="Cashback">Cashback</option>
+              <option value="Both">Both</option>
+            </select>
+            <label for="editProfitType">Profit Type</label>
+          </div>
+          <div class="form-group floating-label">
+            <input type="number" id="editSellPrice" step="0.01" min="0" placeholder=" " required>
+            <label for="editSellPrice">Sell Price (₹)</label>
+          </div>
+          <div class="form-group floating-label">
+            <input type="number" id="editAmountReceived" step="0.01" min="0" placeholder=" " required>
+            <label for="editAmountReceived">Amount Received (₹)</label>
+          </div>
+        </div>
+
+        <div class="calculation-row">
+          <div class="profit-box" id="editProfitBox">
+            <div class="profit-label">Calculated Profit</div>
+            <div class="profit-value" id="editProfitDisplay">₹ 0.00</div>
+          </div>
+          <div class="pending-box" id="editPendingBox">
+            <div class="pending-label">Amount Pending</div>
+            <div class="pending-value" id="editPendingDisplay">₹ 0.00</div>
+          </div>
+        </div>
+        <div id="editValidationMessage" class="validation-message"></div>
+
+        <div class="btn-group" style="margin-top: 20px;">
+          <button type="submit" class="btn btn-add">💾 Save Changes</button>
+          <button type="button" class="btn btn-clear" onclick="closeModal()">❌ Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/db.js"></script>
+  <script>
+    // SPA redirect handler for GitHub Pages 404 fallback
+    (function() {
+      const redirect = sessionStorage.getItem('github-pages-redirect');
+      if (redirect) {
+        sessionStorage.removeItem('github-pages-redirect');
+        window.history.replaceState({}, '', redirect);
+      }
+    })();
+  </script>
+  <script>
+    let allRecords = [];
+    let filteredRecords = [];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Check authentication
+      const user = await Auth.getCurrentUser();
+      if (!user) {
+        window.location.href = '/';
+        return;
+      }
+
+      populateCardDropdowns();
+      initFloatingLabels();
+      await loadRecords();
+
+      // Edit modal event listeners
+      document.getElementById('editCostPrice').addEventListener('input', () => {
+        calculateEditProfit();
+        updateEditAutoProfitType();
+      });
+      document.getElementById('editSellPrice').addEventListener('input', () => {
+        calculateEditProfit();
+        updateEditAutoProfitType();
+      });
+      document.getElementById('editCashback').addEventListener('change', () => {
+        calculateEditProfit();
+        updateEditAutoProfitType();
+      });
+      document.getElementById('editProfitType').addEventListener('change', calculateEditProfit);
+      document.getElementById('editAmountReceived').addEventListener('input', calculateEditPending);
+    });
+
+    async function loadRecords() {
+      try {
+        allRecords = await Database.getAllRecords();
+        filteredRecords = [...allRecords];
+        renderTable();
+      } catch (err) {
+        console.error(err);
+        alert('Error loading records from database.');
+      }
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('recordsTableBody');
+      tbody.innerHTML = '';
+
+      if (filteredRecords.length === 0) {
+        document.getElementById('countInfo').textContent = 'No records found';
+        return;
+      }
+
+      document.getElementById('countInfo').textContent = `Showing ${filteredRecords.length} of ${allRecords.length} records`;
+
+      filteredRecords.forEach((record, idx) => {
+        const row = document.createElement('tr');
+        const profit = record.profit;
+        const profitClass = profit >= 0 ? 'profit-positive' : 'profit-negative';
+        const pending = record.amountPending;
+        const pendingClass = pending > 0 ? 'profit-negative' : 'profit-positive';
+
+        row.innerHTML = `
+          <td>${idx + 1}</td>
+          <td>${record.date}</td>
+          <td>${record.customerName}</td>
+          <td>${record.productName}</td>
+          <td>${record.cardName}</td>
+          <td>${record.purchasedFrom}</td>
+          <td>₹ ${record.costPrice.toFixed(2)}</td>
+          <td>${record.cashbackPercent}%</td>
+          <td>₹ ${record.cashbackAmount.toFixed(2)}</td>
+          <td>${record.profitType}</td>
+          <td>₹ ${record.sellPrice.toFixed(2)}</td>
+          <td class="${profitClass}">₹ ${profit.toFixed(2)}</td>
+          <td>₹ ${record.amountReceived.toFixed(2)}</td>
+          <td class="${pendingClass}">₹ ${pending.toFixed(2)}</td>
+          <td>
+            <button class="action-btn edit" onclick="openEditModal(${record.id})">Edit</button>
+            <button class="action-btn delete" onclick="deleteRecord(${record.id})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function filterRecords() {
+      const search = document.getElementById('filterSearch').value.toLowerCase();
+      const purchased = document.getElementById('filterPurchased').value;
+      const card = document.getElementById('filterCard').value;
+      const profitType = document.getElementById('filterProfitType').value;
+
+      filteredRecords = allRecords.filter(r => {
+        const matchSearch = (r.customerName && r.customerName.toLowerCase().includes(search)) ||
+                            (r.productName && r.productName.toLowerCase().includes(search));
+        const matchPurchased = !purchased || r.purchasedFrom === purchased;
+        const matchCard = !card || r.cardName === card;
+        const matchProfitType = !profitType || r.profitType === profitType;
+
+        return matchSearch && matchPurchased && matchCard && matchProfitType;
+      });
+
+      renderTable();
+    }
+
+    async function deleteRecord(id) {
+      if (confirm('Are you sure you want to delete this record?')) {
+        try {
+          await Database.deleteRecord(id);
+          showSuccessMessage('Record deleted successfully');
+          await loadRecords();
+        } catch (err) {
+          console.error(err);
+          alert('Error deleting record');
+        }
+      }
+    }
+
+    function openEditModal(id) {
+      const record = allRecords.find(r => r.id === id);
+      if (!record) return;
+
+      document.getElementById('editId').value = record.id;
+      document.getElementById('editRecordDate').value = record.date;
+      document.getElementById('editCustomerName').value = record.customerName;
+      document.getElementById('editProductName').value = record.productName;
+      document.getElementById('editCardName').value = record.cardName;
+      document.getElementById('editPurchasedFrom').value = record.purchasedFrom;
+      document.getElementById('editCostPrice').value = record.costPrice;
+      document.getElementById('editCashback').value = record.cashbackPercent;
+      document.getElementById('editProfitType').value = record.profitType;
+      document.getElementById('editSellPrice').value = record.sellPrice;
+      document.getElementById('editAmountReceived').value = record.amountReceived;
+
+      // Update floating labels for select elements in edit modal
+      ['editCardName', 'editPurchasedFrom', 'editCashback', 'editProfitType'].forEach(id => {
+        updateFloatingLabel(document.getElementById(id));
+      });
+
+      calculateEditProfit();
+      document.getElementById('editModal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('editModal').classList.remove('active');
+    }
+
+    function updateEditAutoProfitType() {
+      const costPrice = parseFloat(document.getElementById('editCostPrice').value) || 0;
+      const sellPrice = parseFloat(document.getElementById('editSellPrice').value) || 0;
+      const cashbackPercent = parseFloat(document.getElementById('editCashback').value) || 0;
+      document.getElementById('editProfitType').value = autoDetectProfitType(costPrice, sellPrice, cashbackPercent);
+    }
+
+    function calculateEditProfit() {
+      const costPrice = parseFloat(document.getElementById('editCostPrice').value) || 0;
+      const sellPrice = parseFloat(document.getElementById('editSellPrice').value) || 0;
+      const cashbackPercent = parseFloat(document.getElementById('editCashback').value) || 0;
+      const cashbackAmount = getCashbackAmount(costPrice, cashbackPercent);
+      const profitType = document.getElementById('editProfitType').value;
+
+      let profit = sellPrice - costPrice;
+      if (profitType === 'Cashback' || profitType === 'Both') {
+        profit += cashbackAmount;
+      }
+
+      const display = document.getElementById('editProfitDisplay');
+      const profitBox = document.getElementById('editProfitBox');
+      display.textContent = '₹ ' + profit.toFixed(2);
+      display.style.color = profit >= 0 ? '#69db7c' : '#ff6b6b';
+      profitBox.style.borderColor = profit >= 0 ? 'rgba(105, 219, 124, 0.5)' : 'rgba(255, 107, 107, 0.5)';
+
+      calculateEditPending();
+    }
+
+    function calculateEditPending() {
+      const sellPrice = parseFloat(document.getElementById('editSellPrice').value) || 0;
+      const amountReceived = parseFloat(document.getElementById('editAmountReceived').value) || 0;
+      const pending = sellPrice - amountReceived;
+
+      const display = document.getElementById('editPendingDisplay');
+      const validationMsg = document.getElementById('editValidationMessage');
+      const pendingBox = document.getElementById('editPendingBox');
+
+      display.textContent = '₹ ' + pending.toFixed(2);
+
+      if (amountReceived > sellPrice && sellPrice > 0) {
+        display.style.color = '#ff6b6b';
+        pendingBox.style.borderColor = '#dc3545';
+        validationMsg.textContent = '⚠ Amount Received cannot exceed Sell Price';
+        validationMsg.style.display = 'block';
+        return false;
+      } else {
+        display.style.color = pending >= 0 ? '#69db7c' : '#ff6b6b';
+        pendingBox.style.borderColor = '';
+        validationMsg.style.display = 'none';
+        return true;
+      }
+    }
+
+    async function handleEditSubmit(event) {
+      event.preventDefault();
+      if (!calculateEditPending()) return;
+
+      const id = parseInt(document.getElementById('editId').value);
+      const costPrice = parseFloat(document.getElementById('editCostPrice').value) || 0;
+      const sellPrice = parseFloat(document.getElementById('editSellPrice').value) || 0;
+      const cashbackPercent = parseFloat(document.getElementById('editCashback').value) || 0;
+      const cashbackAmount = parseFloat(getCashbackAmount(costPrice, cashbackPercent).toFixed(2));
+      const profitType = document.getElementById('editProfitType').value;
+      const amountReceived = parseFloat(document.getElementById('editAmountReceived').value) || 0;
+
+      let profit = sellPrice - costPrice;
+      if (profitType === 'Cashback' || profitType === 'Both') {
+        profit += cashbackAmount;
+      }
+
+      const updatedRecord = {
+        id: id,
+        date: document.getElementById('editRecordDate').value,
+        customerName: document.getElementById('editCustomerName').value.trim(),
+        productName: document.getElementById('editProductName').value.trim(),
+        cardName: document.getElementById('editCardName').value,
+        purchasedFrom: document.getElementById('editPurchasedFrom').value,
+        costPrice: costPrice,
+        sellPrice: sellPrice,
+        cashbackPercent: cashbackPercent,
+        cashbackAmount: cashbackAmount,
+        profitType: profitType,
+        profit: parseFloat(profit.toFixed(2)),
+        amountReceived: amountReceived,
+        amountPending: parseFloat((sellPrice - amountReceived).toFixed(2))
+      };
+
+      try {
+        await Database.updateRecord(updatedRecord);
+        showSuccessMessage('Record updated successfully!');
+        closeModal();
+        await loadRecords();
+      } catch (err) {
+        console.error(err);
+        alert('Error updating record: ' + err.message);
+      }
+    }
+
+    function exportRecords() {
+      exportToExcel(filteredRecords.length > 0 ? filteredRecords : allRecords);
+    }
+  </script>
+</body>
+</html>

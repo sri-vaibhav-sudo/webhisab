@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Sale Tracker - Add Entry</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Navigation Tabs -->
+    <div class="nav-tabs">
+      <a href="/login/" class="nav-tab active">📝 Add Entry</a>
+      <a href="/records/" class="nav-tab">📋 View Records</a>
+      <a href="/analytics/" class="nav-tab">📊 Analytics</a>
+      <button class="btn btn-clear" onclick="handleLogout()" style="margin-left: auto; padding: 8px 16px;">🚪 Logout</button>
+    </div>
+
+    <!-- Tab: Add Entry -->
+    <div class="card">
+      <h1>📊 Product Sale Tracker</h1>
+
+      <form id="entryForm" onsubmit="handleFormSubmit(event)">
+        <div class="form-grid">
+          <div class="form-group floating-label">
+            <input type="date" id="recordDate" required>
+            <label for="recordDate">Date</label>
+          </div>
+
+          <div class="form-group floating-label">
+            <input type="text" id="customerName" placeholder=" " required>
+            <label for="customerName">Customer Name</label>
+          </div>
+
+          <div class="form-group floating-label">
+            <input type="text" id="productName" placeholder=" " required>
+            <label for="productName">Product Name</label>
+          </div>
+
+          <div class="form-group floating-label">
+            <select id="cardName" required>
+              <option value="">-- Select Card --</option>
+            </select>
+            <label for="cardName">Card Name</label>
+          </div>
+
+          <div class="form-group floating-label">
+            <select id="purchasedFrom" required>
+              <option value="flipkart">Flipkart</option>
+              <option value="amazon">Amazon</option>
+              <option value="others">Others</option>
+            </select>
+            <label for="purchasedFrom">Purchased From</label>
+          </div>
+
+          <div class="form-group floating-label">
+            <input type="number" id="costPrice" step="0.01" min="0" placeholder=" " required>
+            <label for="costPrice">Cost Price (₹ - I paid)</label>
+          </div>
+
+          <div class="form-group floating-label">
+            <select id="cashback">
+              <option value="0">NA (0%)</option>
+              <option value="1">1%</option>
+              <option value="3">3%</option>
+              <option value="5">5%</option>
+            </select>
+            <label for="cashback">Cashback %</label>
+          </div>
+
+          <div class="form-group floating-label">
+            <select id="profitType" required>
+              <option value="Comission">Comission</option>
+              <option value="Cashback">Cashback</option>
+              <option value="Both">Both</option>
+            </select>
+            <label for="profitType">Profit Type</label>
+          </div>
+
+          <div class="form-group floating-label">
+            <input type="number" id="sellPrice" step="0.01" min="0" placeholder=" " required>
+            <label for="sellPrice">Sell Price (₹ - Sold to)</label>
+          </div>
+
+          <div class="form-group floating-label">
+            <input type="number" id="amountReceived" step="0.01" min="0" placeholder=" " required>
+            <label for="amountReceived">Amount Received (₹)</label>
+          </div>
+        </div>
+
+        <div class="calculation-row">
+          <div class="profit-box" id="profitBox">
+            <div class="profit-label">Calculated Profit</div>
+            <div class="profit-value" id="profitDisplay">₹ 0.00</div>
+          </div>
+          <div class="pending-box" id="pendingBox">
+            <div class="pending-label">Amount Pending</div>
+            <div class="pending-value" id="pendingDisplay" style="color: var(--text-primary);">₹ 0.00</div>
+          </div>
+        </div>
+        <div id="validationMessage" class="validation-message"></div>
+
+        <div class="btn-group" style="margin-top: 25px;">
+          <button type="submit" class="btn btn-add">➕ Save Entry</button>
+          <button type="button" class="btn btn-clear" onclick="resetForm()">🔄 Reset Form</button>
+          <button type="button" class="btn btn-excel" onclick="exportCurrentRecords()">📥 Save to Excel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/db.js"></script>
+  <script>
+    // SPA redirect handler for GitHub Pages 404 fallback
+    (function() {
+      const redirect = sessionStorage.getItem('github-pages-redirect');
+      if (redirect) {
+        sessionStorage.removeItem('github-pages-redirect');
+        window.history.replaceState({}, '', redirect);
+      }
+    })();
+  </script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Check authentication
+      const user = await Auth.getCurrentUser();
+      if (!user) {
+        window.location.href = '/';
+        return;
+      }
+
+      populateCardDropdowns();
+      initFloatingLabels();
+      document.getElementById('recordDate').value = new Date().toISOString().split('T')[0];
+
+      // Event listeners for calculations & auto profit type
+      ['costPrice', 'sellPrice'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          calculateProfit();
+          updateAutoProfitType();
+        });
+      });
+      document.getElementById('cashback').addEventListener('change', () => {
+        calculateProfit();
+        updateAutoProfitType();
+      });
+      document.getElementById('profitType').addEventListener('change', calculateProfit);
+      document.getElementById('amountReceived').addEventListener('input', calculatePending);
+    });
+
+    async function handleLogout() {
+      try {
+        await Auth.signOut();
+        window.location.href = '/';
+      } catch (err) {
+        console.error(err);
+        alert('Error signing out');
+      }
+    }
+
+    function updateAutoProfitType() {
+      const costPrice = parseFloat(document.getElementById('costPrice').value) || 0;
+      const sellPrice = parseFloat(document.getElementById('sellPrice').value) || 0;
+      const cashbackPercent = parseFloat(document.getElementById('cashback').value) || 0;
+      document.getElementById('profitType').value = autoDetectProfitType(costPrice, sellPrice, cashbackPercent);
+    }
+
+    function calculateProfit() {
+      const costPrice = parseFloat(document.getElementById('costPrice').value) || 0;
+      const sellPrice = parseFloat(document.getElementById('sellPrice').value) || 0;
+      const cashbackPercent = parseFloat(document.getElementById('cashback').value) || 0;
+      const cashbackAmount = getCashbackAmount(costPrice, cashbackPercent);
+      const profitType = document.getElementById('profitType').value;
+
+      let profit = sellPrice - costPrice;
+      if (profitType === 'Cashback' || profitType === 'Both') {
+        profit += cashbackAmount;
+      }
+
+      const display = document.getElementById('profitDisplay');
+      const profitBox = document.getElementById('profitBox');
+      display.textContent = '₹ ' + profit.toFixed(2);
+      display.style.color = profit >= 0 ? '#69db7c' : '#ff6b6b';
+      profitBox.style.borderColor = profit >= 0 ? 'rgba(105, 219, 124, 0.5)' : 'rgba(255, 107, 107, 0.5)';
+
+      calculatePending();
+    }
+
+    function calculatePending() {
+      const sellPrice = parseFloat(document.getElementById('sellPrice').value) || 0;
+      const amountReceived = parseFloat(document.getElementById('amountReceived').value) || 0;
+      const pending = sellPrice - amountReceived;
+
+      const display = document.getElementById('pendingDisplay');
+      const validationMsg = document.getElementById('validationMessage');
+      const pendingBox = document.getElementById('pendingBox');
+
+      display.textContent = '₹ ' + pending.toFixed(2);
+
+      if (amountReceived > sellPrice && sellPrice > 0) {
+        display.style.color = '#ff6b6b';
+        pendingBox.style.borderColor = '#dc3545';
+        validationMsg.textContent = '⚠ Amount Received cannot exceed Total Amount (Sell Price)';
+        validationMsg.style.display = 'block';
+        return false;
+      } else {
+        display.style.color = pending >= 0 ? '#69db7c' : '#ff6b6b';
+        pendingBox.style.borderColor = '';
+        validationMsg.style.display = 'none';
+        return true;
+      }
+    }
+
+    async function handleFormSubmit(event) {
+      event.preventDefault();
+      if (!calculatePending()) return;
+
+      const costPrice = parseFloat(document.getElementById('costPrice').value) || 0;
+      const sellPrice = parseFloat(document.getElementById('sellPrice').value) || 0;
+      const cashbackPercent = parseFloat(document.getElementById('cashback').value) || 0;
+      const cashbackAmount = parseFloat(getCashbackAmount(costPrice, cashbackPercent).toFixed(2));
+      const profitType = document.getElementById('profitType').value;
+      const amountReceived = parseFloat(document.getElementById('amountReceived').value) || 0;
+
+      let profit = sellPrice - costPrice;
+      if (profitType === 'Cashback' || profitType === 'Both') {
+        profit += cashbackAmount;
+      }
+
+      const record = {
+        date: document.getElementById('recordDate').value,
+        customerName: document.getElementById('customerName').value.trim(),
+        productName: document.getElementById('productName').value.trim(),
+        cardName: document.getElementById('cardName').value,
+        purchasedFrom: document.getElementById('purchasedFrom').value,
+        costPrice: costPrice,
+        sellPrice: sellPrice,
+        cashbackPercent: cashbackPercent,
+        cashbackAmount: cashbackAmount,
+        profitType: profitType,
+        profit: parseFloat(profit.toFixed(2)),
+        amountReceived: amountReceived,
+        amountPending: parseFloat((sellPrice - amountReceived).toFixed(2))
+      };
+
+      try {
+        await Database.addRecord(record);
+        showSuccessMessage('Entry saved successfully to Database!');
+        resetForm();
+      } catch (err) {
+        console.error(err);
+        alert('Error saving record: ' + err.message);
+      }
+    }
+
+    function resetForm() {
+      document.getElementById('entryForm').reset();
+      document.getElementById('recordDate').value = new Date().toISOString().split('T')[0];
+      calculateProfit();
+    }
+
+    async function exportCurrentRecords() {
+      try {
+        const records = await Database.getAllRecords();
+        exportToExcel(records);
+      } catch (err) {
+        console.error(err);
+        alert('Error exporting records: ' + err.message);
+      }
+    }
+  </script>
+</body>
+</html>
