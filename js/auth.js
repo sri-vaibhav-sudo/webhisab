@@ -45,7 +45,7 @@ class Auth {
 
 // Initialize Supabase client (using same config as db.js)
 const SUPABASE_URL = 'https://xrohzknpyshslhwsjnfw.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_C1pu4xg2OhSo9l_ItdMFrew';
+const SUPABASE_ANON_KEY = 'sb_publishable_XFd1rVf5VKWzSwgJGycGqw_iGfiQH5O';
 
 const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
