@@ -1,7 +1,7 @@
 // Supabase configuration and database wrapper
 // Replace these with your actual Supabase project URL and anon key
 const SUPABASE_URL = 'https://xrohzknpyshslhwsjnfw.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_C1pu4xg2OhSo9l_ItdMFrew';
+const SUPABASE_ANON_KEY = 'sb_publishable_XFd1rVf5VKWzSwgJGycGqw_iGfiQH5O';
 
 class Database {
   static async request(endpoint, method = 'GET', body = null) {
