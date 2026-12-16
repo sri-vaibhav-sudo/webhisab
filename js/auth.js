@@ -1,53 +1,54 @@
-// Supabase Auth wrapper
-// Uses the same Supabase credentials from db.js
+// Simple Auth wrapper with hardcoded credentials
+// =============================================
+// CUSTOMIZE YOUR LOGIN CREDENTIALS HERE:
+// =============================================
+const USERNAME = 'admin';        // <-- Change this to your desired username
+const PASSWORD = 'password123';  // <-- Change this to your desired password
+// =============================================
 
 class Auth {
-  static async init() {
-    // Check if user is already logged in
-    const { data: { session } } = await supabase.auth.getSession();
-    return session?.user ?? null;
+  static init() {
+    // Check if user is already logged in (from sessionStorage)
+    const user = sessionStorage.getItem('user');
+    return user ? JSON.parse(user) : null;
   }
 
-  static async signIn(email, password) {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
-    if (error) throw error;
-    return data.user;
-  }
-
-  static async signUp(email, password) {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password
-    });
-    if (error) throw error;
-    return data.user;
+  static async signIn(username, password) {
+    if (username === USERNAME && password === PASSWORD) {
+      const user = { username, name: 'Admin User' };
+      sessionStorage.setItem('user', JSON.stringify(user));
+      return user;
+    }
+    throw new Error('Invalid username or password');
   }
 
   static async signOut() {
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+    sessionStorage.removeItem('user');
   }
 
-  static async getCurrentUser() {
-    const { data: { user } } = await supabase.auth.getUser();
-    return user;
+  static getCurrentUser() {
+    const user = sessionStorage.getItem('user');
+    return user ? JSON.parse(user) : null;
   }
 
   static onAuthStateChange(callback) {
-    return supabase.auth.onAuthStateChange((event, session) => {
-      callback(event, session?.user ?? null);
+    // Simple implementation - check on storage change
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'user') {
+        const user = e.newValue ? JSON.parse(e.newValue) : null;
+        callback(user ? 'SIGNED_IN' : 'SIGNED_OUT', user);
+      }
     });
+
+    // Also check immediately
+    const user = this.getCurrentUser();
+    if (user) {
+      callback('SIGNED_IN', user);
+    }
+
+    return { unsubscribe: () => {} };
   }
 }
-
-// Initialize Supabase client (using same config as db.js)
-const SUPABASE_URL = 'https://xrohzknpyshslhwsjnfw.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_XFd1rVf5VKWzSwgJGycGqw_iGfiQH5O';
-
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // Export for use in other scripts
 window.Auth = Auth;

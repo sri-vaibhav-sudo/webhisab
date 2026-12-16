@@ -16,8 +16,8 @@
         <!-- Login Form -->
         <form id="loginForm" onsubmit="handleLogin(event)">
           <div class="form-group floating-label">
-            <input type="email" id="loginEmail" placeholder=" " required autocomplete="email">
-            <label for="loginEmail">Email</label>
+            <input type="text" id="loginUsername" placeholder=" " required autocomplete="username">
+            <label for="loginUsername">Username</label>
           </div>
           <div class="form-group floating-label">
             <input type="password" id="loginPassword" placeholder=" " required autocomplete="current-password">
@@ -28,134 +28,32 @@
             <button type="submit" class="btn btn-add" style="width: 100%;">🔐 Sign In</button>
           </div>
         </form>
-
-        <!-- Signup Form -->
-        <form id="signupForm" onsubmit="handleSignup(event)" style="display: none;">
-          <div class="form-group floating-label">
-            <input type="email" id="signupEmail" placeholder=" " required autocomplete="email">
-            <label for="signupEmail">Email</label>
-          </div>
-          <div class="form-group floating-label">
-            <input type="password" id="signupPassword" placeholder=" " required minlength="6" autocomplete="new-password">
-            <label for="signupPassword">Password (min 6 characters)</label>
-          </div>
-          <div class="form-group floating-label">
-            <input type="password" id="signupConfirmPassword" placeholder=" " required autocomplete="new-password">
-            <label for="signupConfirmPassword">Confirm Password</label>
-          </div>
-          <div id="signupError" class="validation-message" style="color: var(--profit-negative);"></div>
-          <div class="btn-group" style="margin-top: 25px;">
-            <button type="submit" class="btn btn-add" style="width: 100%;">📝 Create Account</button>
-          </div>
-        </form>
-      </div>
-
-      <div style="text-align: center; margin-top: 20px; color: var(--text-secondary);">
-        <span id="authToggleText">Don't have an account?</span>
-        <button type="button" id="authToggleBtn" class="btn btn-clear" style="padding: 8px 16px; font-size: 0.9rem;" onclick="toggleAuthMode()">Sign Up</button>
       </div>
     </div>
   </div>
 
-  <script>
-    // SPA redirect handler for GitHub Pages 404 fallback
-    (function() {
-      const redirect = sessionStorage.getItem('github-pages-redirect');
-      if (redirect) {
-        sessionStorage.removeItem('github-pages-redirect');
-        // Check if already logged in, if so redirect to the original path
-        // This will be handled by the auth check below
-        window.history.replaceState({}, '', redirect);
-      }
-    })();
-  </script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/auth.js"></script>
   <script>
-    let isLoginMode = true;
-
     document.addEventListener('DOMContentLoaded', async () => {
       // Check if already logged in
-      const user = await Auth.getCurrentUser();
+      const user = Auth.getCurrentUser();
       if (user) {
         window.location.href = '/login/';
         return;
       }
-
-      // Set up auth state listener
-      Auth.onAuthStateChange((event, session) => {
-        if (event === 'SIGNED_IN' && session) {
-          window.location.href = '/login/';
-        }
-      });
     });
-
-    function toggleAuthMode() {
-      isLoginMode = !isLoginMode;
-      const loginForm = document.getElementById('loginForm');
-      const signupForm = document.getElementById('signupForm');
-      const toggleText = document.getElementById('authToggleText');
-      const toggleBtn = document.getElementById('authToggleBtn');
-      const loginError = document.getElementById('loginError');
-      const signupError = document.getElementById('signupError');
-
-      loginError.style.display = 'none';
-      signupError.style.display = 'none';
-
-      if (isLoginMode) {
-        loginForm.style.display = 'block';
-        signupForm.style.display = 'none';
-        toggleText.textContent = "Don't have an account?";
-        toggleBtn.textContent = 'Sign Up';
-      } else {
-        loginForm.style.display = 'none';
-        signupForm.style.display = 'block';
-        toggleText.textContent = 'Already have an account?';
-        toggleBtn.textContent = 'Sign In';
-      }
-    }
 
     async function handleLogin(event) {
       event.preventDefault();
-      const email = document.getElementById('loginEmail').value.trim();
+      const username = document.getElementById('loginUsername').value.trim();
       const password = document.getElementById('loginPassword').value;
       const errorDiv = document.getElementById('loginError');
 
       errorDiv.style.display = 'none';
 
       try {
-        await Auth.signIn(email, password);
-        // Redirect handled by auth state listener
-      } catch (err) {
-        errorDiv.textContent = err.message;
-        errorDiv.style.display = 'block';
-      }
-    }
-
-    async function handleSignup(event) {
-      event.preventDefault();
-      const email = document.getElementById('signupEmail').value.trim();
-      const password = document.getElementById('signupPassword').value;
-      const confirmPassword = document.getElementById('signupConfirmPassword').value;
-      const errorDiv = document.getElementById('signupError');
-
-      errorDiv.style.display = 'none';
-
-      if (password !== confirmPassword) {
-        errorDiv.textContent = 'Passwords do not match';
-        errorDiv.style.display = 'block';
-        return;
-      }
-
-      if (password.length < 6) {
-        errorDiv.textContent = 'Password must be at least 6 characters';
-        errorDiv.style.display = 'block';
-        return;
-      }
-
-      try {
-        await Auth.signUp(email, password);
-        // Redirect handled by auth state listener
+        await Auth.signIn(username, password);
+        window.location.href = '/login/';
       } catch (err) {
         errorDiv.textContent = err.message;
         errorDiv.style.display = 'block';
