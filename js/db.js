@@ -105,10 +105,10 @@ class Database {
 
 // Shared Utility Functions
 const CARD_OPTIONS = [
-  "AXIS ACE", "SBI BPCL", "UPI", "FK AXIS", "ICICI AMAZON",
-  "AXIS INDIAN", "AXIS MYZONE", "ICICI CORAL", "HDFC",
-  "HDFC RUPAY", "SBI CB", "SBI RUPAY", "FK AXIS MY",
-  "RBL", "YES KIWI", "IDFC", "HDFC TATA", "INDUSIND"
+  "AXIS ACE", "FK AXIS MY", "AXIS MYZONE", "AXIS FLIPKART", "ICICI AMAZON",
+  "ICICI CORAL", "UPI", "HDFC PAYTM",
+  "HDFC RUPAY", "HDFC TATA", "SBI CASHBACK", "SBI BPCL",
+  "RBL", "YES KIWI", "IDFC FIRST", "INDUSIND LEGEND"
 ];
 
 function populateCardDropdowns() {
